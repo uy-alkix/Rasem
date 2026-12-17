@@ -16,4 +16,10 @@
 local.properties
 .env
 debug.keystore
+*.jks
+*.keystore
 .android-preview/
+.build-outputs/
+dist/*.apk
+dist/*.zip
+release-assets/

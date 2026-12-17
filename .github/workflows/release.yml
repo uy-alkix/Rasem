@@ -1,0 +1,122 @@
+name: Release v1.0.0 — Build & Publish APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag version (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Signed APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag_name }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare debug and release keystores
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/release-upload.jks"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/release-upload.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            EPHEMERAL_PASS="zerek-resim-ambiri-ci"
+            keytool -genkeypair -v -keystore "${{ github.workspace }}/release-upload.jks" \
+              -storepass "$EPHEMERAL_PASS" -alias upload -keypass "$EPHEMERAL_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Zerek Software,O=Zerek,C=ET"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/release-upload.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Run Full Test & Security Suite
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Package Release Assets & SHA-256 Checksums
+        run: |
+          mkdir -p release-assets
+          TAG="${{ steps.meta.outputs.tag }}"
+          APK_NAME="resim-ambiri-${TAG}.apk"
+          ZIP_NAME="resim-ambiri-${TAG}-source.zip"
+
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/${APK_NAME}"
+          zip -rq "release-assets/${ZIP_NAME}" \
+            README.md CHANGELOG.md RELEASE_NOTES_v1.0.0.md \
+            sdd tests app/src app/build.gradle.kts build.gradle.kts \
+            settings.gradle.kts gradle/libs.versions.toml metadata.json
+
+          (cd release-assets && sha256sum "${APK_NAME}" "${ZIP_NAME}" > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "${{ github.workspace }}/release-upload.jks"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "رەسىم ئامبىرى ${{ steps.meta.outputs.tag }}"
+          body_path: RELEASE_NOTES_v1.0.0.md
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/resim-ambiri-${{ steps.meta.outputs.tag }}.apk
+            release-assets/resim-ambiri-${{ steps.meta.outputs.tag }}-source.zip
+            release-assets/SHA256SUMS.txt

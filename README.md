@@ -20,12 +20,32 @@
    - ئوچۇق ZIP + `manifest.json` فورماتىدا زاپاسلاش (Export) ۋە ئەسلىگە كەلتۈرۈش (Import)، شۇنداقلا پاكىز تازىلاش (Clean Wipe).
 
 ## مۇندەرىجە قۇرۇلمىسى
+- `.github/workflows/` — GitHub Actions CI (`ci.yml`) ۋە ئاپتوماتىك GitHub Release APK چىقىرىش (`release.yml`)
 - `sdd/` — مەھسۇلات تەلىپى (`prd.md`)، تېخنىكىلىق لايىھە (`spec.md`) ۋە بىناكارلىق قارارلىرى (`adr.md`)
 - `app/` — Kotlin / Jetpack Compose ئەسلى كودى، Room ساقلىغۇچ، تەھرىرلىگۈچ ۋە RTL كۆرۈنمە يۈز
 - `tests/` — 4 باسقۇچلۇق تېست پىلانى، تېست كېيسلىرى ۋە سۈپەت تەكشۈرۈش دوكلاتى
 
-## قاچىلاش ۋە سىناش
+## قاچىلاش، تېست قىلىش ۋە GitHub Release (v1.0.0) چىقىرىش
+
+### 1. يەرلىك مۇھىتتا تېست ۋە APK ياساش
 ```bash
-./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
 ```
+Release APK چىقىرىش ئۈچۈن:
+```bash
+KEYSTORE_PATH=/path/to/my-upload-key.jks STORE_PASSWORD=*** KEY_PASSWORD=*** ./gradlew :app:assembleRelease
+```
+
+### 2. GitHub Releases غا v1.0.0 APK نى ئاپتوماتىك چىقىرىش
+بۇ ئامباردا `.github/workflows/release.yml` تەييار قىلىنغان. تۆۋەندىكى ئىككى ئۇسۇلنىڭ بىرى بىلەن دەرھال `v1.0.0` APK نەشرىنى چىقىرالايسىز:
+1. **Git Tag ئارقىلىق:**
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+2. **GitHub Actions بەتتىن قولدا قوزغىتىش:**
+   GitHub ئامبىرىدا **Actions → Release v1.0.0 — Build & Publish APK → Run workflow** نى بېسىڭ.
+
+> ئىختىيارىي ئىمزا ئاچقۇچى: ئەگەر ئۆزىڭىزنىڭ مۇقىم `.jks` ئىمزا ئاچقۇچىڭىزنى ئىشلەتمەكچى بولسىڭىز، GitHub Repository **Settings → Secrets and variables → Actions** قا `ANDROID_KEYSTORE_BASE64`، `STORE_PASSWORD` ۋە `KEY_PASSWORD` نى قوشۇڭ؛ قوشۇلمىغان ئەھۋالدىمۇ CI ئاپتوماتىك ئىمزالانغان Release APK نى ياساپ چىقىرىدۇ.
+
