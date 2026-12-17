@@ -1,0 +1,6 @@
+{
+  "name": "رەسىم ئامبىرى",
+  "description": "زېرەك يۇمشاق دېتاللىرى — %100 تورسىز، بىخەتەر رەسىم تۈرلەش، ئەسلىگە قايتۇرۇش ۋە تەھرىرلەش ئەپى",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">رەسىم ئامبىرى</string>
+    <string name="brand_group">زېرەك يۇمشاق دېتاللىرى</string>
+    <string name="app_tagline">تورسىز، پاكىز ۋە بىخەتەر رەسىم باشقۇرۇش ئامبىرى</string>
+    <string name="nav_vault">ئامبار</string>
+    <string name="nav_trash">ئەسلىگە قايتۇرۇش</string>
+    <string name="nav_settings">تەڭشەك</string>
+    <string name="action_import">رەسىم قوشۇش</string>
+    <string name="action_new_category">يېڭى تۈر</string>
+    <string name="action_about">ھەققىدە</string>
+    <string name="action_edit">تەھرىرلەش</string>
+    <string name="action_restore">ئەسلىگە قايتۇرۇش</string>
+    <string name="action_delete">ئەخلەت ساندۇقىغا يۆتكەش</string>
+    <string name="action_delete_forever">مەڭگۈلۈك ئۆچۈرۈش</string>
+    <string name="action_save_copy">يېڭى نۇسخا ساقلاش</string>
+    <string name="action_save_overwrite">ئۈستىگە ساقلاش</string>
+    <string name="action_export_backup">زاپاس چىقىرىش (ZIP)</string>
+    <string name="action_import_backup">زاپاستىن ئەسلىگە كەلتۈرۈش</string>
+    <string name="action_clean_wipe">ئامبارنى پاكىز تازىلاش</string>
+    <string name="offline_badge" formatted="false">%100 تورسىز</string>
+</resources>
